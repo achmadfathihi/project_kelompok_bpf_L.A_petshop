@@ -88,8 +88,14 @@
                     </div>
                 @endif
 
-                <a href="{{ route('karyawan.pesanan.cetak', $order) }}" target="_blank" rel="noopener"
-                   class="btn btn-outline-primary btn-block">Cetak Daftar Barang</a>
+                <div class="card shadow">
+                    <div class="card-body">
+                        <h4 class="mb-1">Cetak</h4>
+                        <p class="small text-muted">Lembar penyiapan untuk menemani barang: daftar barang, batch asal, alamat tujuan, dan kolom tanda tangan.</p>
+                        <a href="{{ route('karyawan.pesanan.cetak', $order) }}" target="_blank" rel="noopener"
+                        class="btn btn-primary btn-block">Cetak Daftar Barang</a>
+                    </div>
+                </div>
             </div>
         </div>
 

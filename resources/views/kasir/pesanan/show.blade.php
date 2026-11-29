@@ -179,7 +179,14 @@
                 @endif
 
                 @unless ($order->isOnline())
-                    <a href="{{ route('kasir.struk', $order) }}" target="_blank" rel="noopener" class="btn btn-outline-primary btn-block">Cetak Struk</a>
+                    <div class="card shadow mb-4">
+                        <div class="card-body">
+                            <h4 class="mb-1">Struk</h4>
+                            <p class="small text-muted">Buka struk transaksi ini untuk dicetak. Cetakan ulang bertanda SALINAN.</p>
+                            <a href="{{ route('kasir.struk', $order) }}" target="_blank" rel="noopener"
+                            class="btn btn-primary btn-block">Cetak Struk</a>
+                        </div>
+                    </div>
                 @endunless
             </div>
         </div>

@@ -22,6 +22,10 @@
             .card { box-shadow: none !important; border: 1px solid #CCC !important; background: #fff !important; }
         }
     </style>
+    <style>
+        /* Tombol bergaya garis diberi latar putih supaya tetap terbaca saat menimpa pita gradasi di atas halaman */
+        .btn[class*="btn-outline-"]:not(:hover):not(:focus):not(:active) { background-color: #fff; }
+    </style>
     @stack('css')
 </head>
 <body>
