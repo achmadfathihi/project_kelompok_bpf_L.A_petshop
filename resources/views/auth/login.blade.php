@@ -34,7 +34,7 @@
 
         <div class="form-check mb-4">
             <input class="form-check-input" type="checkbox" name="remember" id="remember">
-            <label class="form-check-label" for="remember">Ingat saya di perangkat ini</label>
+            <label class="form-check-label small" for="remember">Ingat saya di perangkat ini</label>
         </div>
 
         <button class="btn btn-primary w-100 py-2">Masuk</button>
