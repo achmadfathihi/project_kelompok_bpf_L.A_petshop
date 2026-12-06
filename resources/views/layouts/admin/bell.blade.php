@@ -1,5 +1,5 @@
 <li class="nav-item dropdown">
-    <a class="nav-link" href="#" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false"
+    <a class="nav-link ps-bellbtn" href="#" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false"
        aria-label="Notifikasi" style="position:relative">
         <i class="fas fa-bell fa-lg"></i>
         @if ($notifUnread > 0)
@@ -19,7 +19,7 @@
         </div>
 
         @forelse ($notifList as $n)
-            <a href="{{ route('notifikasi.buka', $n) }}" class="dropdown-item border-bottom py-2 {{ $n->read_at ? '' : 'bg-secondary' }}"
+            <a href="{{ route('notifikasi.buka', $n) }}" class="dropdown-item border-bottom py-2 {{ $n->read_at ? '' : 'ps-unread' }}"
                style="white-space:normal">
                 <div class="{{ $n->read_at ? '' : 'font-weight-bold' }}">{{ $n->title }}</div>
                 @if ($n->body) <div class="small text-muted">{{ $n->body }}</div> @endif

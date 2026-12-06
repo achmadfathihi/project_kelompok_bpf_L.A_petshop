@@ -4,35 +4,22 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', config('app.name'))</title>
+    <meta name="theme-color" content="#1F4E5F">
+    <title>@hasSection('title')@yield('title') · @endif{{ config('app.name') }}</title>
 
-    <link href="{{ asset('argon/img/brand/favicon.png') }}" rel="icon" type="image/png">
-    <link href="https://fonts.googleapis.com/css?family=Open+Sans:300,400,600,700" rel="stylesheet">
+    <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
     <link href="{{ asset('argon/vendor/nucleo/css/nucleo.css') }}" rel="stylesheet">
     <link href="{{ asset('argon/vendor/@fortawesome/fontawesome-free/css/all.min.css') }}" rel="stylesheet">
     <link href="{{ asset('argon/css/argon.css') }}" rel="stylesheet">
-    <style>
-        @media print {
-            html, body, .main-content { background: #fff !important; }
-            #sidenav-main, #navbar-main, .header, .navbar, .no-print, footer { display: none !important; }
-            .main-content { margin-left: 0 !important; }
-            .container-fluid { padding-left: 0 !important; padding-right: 0 !important; }
-            .mt--7 { margin-top: 0 !important; }
-            .bg-gradient-primary, .bg-gradient-default { background: #fff !important; }
-            .card { box-shadow: none !important; border: 1px solid #CCC !important; background: #fff !important; }
-        }
-    </style>
-    <style>
-        /* Tombol bergaya garis diberi latar putih supaya tetap terbaca saat menimpa pita gradasi di atas halaman */
-        .btn[class*="btn-outline-"]:not(:hover):not(:focus):not(:active) { background-color: #fff; }
-    </style>
+    <link href="{{ asset('css/admin-petshop.css') }}?v={{ @filemtime(public_path('css/admin-petshop.css')) }}" rel="stylesheet">
     @stack('css')
 </head>
-<body>
+<body class="ps-admin">
     <form id="logout-form" action="{{ route('logout') }}" method="POST" style="display: none;">
         @csrf
     </form>
 
+    @include('layouts.partials.icons')
     @include('layouts.admin.sidebar')
 
     <div class="main-content">

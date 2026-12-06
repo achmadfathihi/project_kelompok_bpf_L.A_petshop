@@ -1,0 +1,224 @@
+/* =========================================================
+   L.A Petshop Rumbai - tampilan admin (karyawan, kasir, owner)
+   Menimpa warna Argon agar serasi dengan tampilan pelanggan.
+   Harus dimuat SETELAH argon.css.
+   ========================================================= */
+
+@font-face { font-family: 'Nunito'; font-weight: 700; font-style: normal; font-display: swap;
+  src: url('../vendor/fonts/nunito-700.woff2') format('woff2'); }
+@font-face { font-family: 'Open Sans'; font-weight: 400; font-style: normal; font-display: swap;
+  src: url('../vendor/fonts/open-sans-400.woff2') format('woff2'); }
+@font-face { font-family: 'Open Sans'; font-weight: 700; font-style: normal; font-display: swap;
+  src: url('../vendor/fonts/open-sans-700.woff2') format('woff2'); }
+
+:root {
+  --ps-orange: #F28C28;
+  --ps-orange-strong: #C4520A;
+  --ps-orange-dark: #A94508;
+  --ps-teal: #1F4E5F;
+  --ps-teal-deep: #173A47;
+  --ps-cream: #FFF6EC;
+  --ps-cream-2: #FCE9D2;
+  --ps-line: #F0E2D0;
+  --ps-bg: #FBF7F1;
+  --ps-ink: #22313A;
+  --ps-muted: #64727A;
+  --ps-green: #2E7D4F;
+  --ps-red: #C0392B;
+  --ps-radius: 16px;
+  --ps-shadow: 0 8px 26px rgba(31, 78, 95, .10);
+  --ps-font-body: 'Open Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --ps-font-head: 'Nunito', 'Open Sans', system-ui, sans-serif;
+}
+
+/* ---------- Dasar ---------- */
+body.ps-admin { font-family: var(--ps-font-body); color: var(--ps-ink); background: var(--ps-bg); }
+.ps-admin .main-content { background: var(--ps-bg); }
+.ps-admin h1, .ps-admin h2, .ps-admin h3, .ps-admin h4, .ps-admin h5, .ps-admin h6,
+.ps-admin .h1, .ps-admin .h2, .ps-admin .h3, .ps-admin .h4, .ps-admin .h5, .ps-admin .h6 {
+  font-family: var(--ps-font-head); color: var(--ps-teal); font-weight: 700; }
+.ps-admin .text-muted { color: var(--ps-muted) !important; }
+.ps-admin a:not(.btn):not(.nav-link):not(.dropdown-item):not(.page-link):not(.ps-brand):not(.ps-userpill) { color: var(--ps-orange-strong); }
+.ps-admin a:not(.btn):not(.nav-link):not(.dropdown-item):not(.page-link):not(.ps-brand):not(.ps-userpill):hover { color: var(--ps-orange-dark); }
+.ps-admin hr { border-top-color: var(--ps-line); }
+
+/* ---------- Logo ---------- */
+.ps-brand { display: inline-flex; align-items: center; gap: .7rem; text-decoration: none !important; }
+.ps-brand-mark { width: 44px; height: 44px; border-radius: 14px; background: var(--ps-orange); color: #fff; display: grid; place-items: center; flex: none; }
+.ps-brand-name { display: block; font-family: var(--ps-font-head); font-weight: 700; font-size: 1.25rem; line-height: 1; color: #fff; }
+.ps-brand-sub { display: block; font-size: .68rem; letter-spacing: .22em; text-transform: uppercase; color: #FFC58A; font-weight: 700; margin-top: 3px; }
+
+/* ---------- Sidebar ---------- */
+.ps-sidebar { background: linear-gradient(180deg, var(--ps-teal) 0%, var(--ps-teal-deep) 100%) !important; border: 0 !important;
+  box-shadow: 4px 0 24px rgba(23, 58, 71, .18) !important; }
+.ps-sidebar .navbar-brand { padding-top: .5rem; padding-bottom: .5rem; }
+.ps-sidebar .navbar-toggler { border-color: rgba(255, 255, 255, .25); }
+.ps-sidebar .collapse-close span { background-color: #fff !important; }
+.ps-sidebar .navbar-heading { color: #8FB1BC !important; font-size: .7rem; font-weight: 700; letter-spacing: .14em;
+  text-transform: uppercase; padding: 1rem 1.25rem .3rem; margin: 0; }
+.ps-sidebar .navbar-nav .nav-link { position: relative; display: flex; align-items: center; margin: 2px .6rem; padding: .7rem .85rem !important;
+  border-radius: 12px; color: #D3E4E9 !important; font-weight: 600; font-size: .9rem; transition: background .15s, color .15s; }
+.ps-sidebar .navbar-nav .nav-link > i { color: #FFC58A !important; min-width: 2rem; font-size: 1rem; }
+.ps-sidebar .navbar-nav .nav-link:hover { background: rgba(255, 255, 255, .08); color: #fff !important; }
+.ps-sidebar .navbar-nav .nav-link.active { background: rgba(242, 140, 40, .20); color: #fff !important; }
+.ps-sidebar .navbar-nav .nav-link.active > i { color: var(--ps-orange) !important; }
+.ps-sidebar .navbar-nav .nav-link.active::before { content: ''; position: absolute; left: 0 !important; right: auto !important; top: .6rem !important; bottom: .6rem !important;
+  height: auto !important; border-left: 3px solid var(--ps-orange) !important; border-radius: 3px; }
+.ps-sidebar hr { border-top-color: rgba(255, 255, 255, .12); margin: .9rem 1rem; }
+.ps-nav-badge { margin-left: auto; background: var(--ps-orange); color: #fff; border-radius: 999px; font-size: .7rem; font-weight: 700;
+  min-width: 22px; padding: .12rem .5rem; text-align: center; }
+.ps-usercard { display: flex; align-items: center; gap: .75rem; margin: .8rem .6rem 1rem; padding: .75rem; border-radius: 14px; background: rgba(255, 255, 255, .08); }
+.ps-usercard-name { color: #fff; font-weight: 700; font-size: .9rem; line-height: 1.2; }
+.ps-role { font-size: .68rem; letter-spacing: .1em; text-transform: uppercase; font-weight: 700; color: #FFC58A; }
+.ps-avatar-sm { width: 36px; height: 36px; border-radius: 50%; background: var(--ps-cream); color: var(--ps-teal); display: inline-grid; place-items: center; font-weight: 700; flex: none; }
+
+/* ---------- Bilah atas ---------- */
+.ps-admin .navbar-top { padding-top: 1rem; padding-bottom: 1rem; }
+.ps-crumb { color: #CFE3E8; font-size: .9rem; }
+.ps-crumb strong { color: #fff; }
+.ps-crumb-sep { margin: 0 .4rem; opacity: .6; }
+.ps-bellbtn { display: inline-grid !important; place-items: center; width: 42px; height: 42px; padding: 0 !important; border-radius: 50%;
+  background: rgba(255, 255, 255, .12); color: #fff !important; }
+.ps-bellbtn:hover { background: rgba(255, 255, 255, .22); }
+.ps-userpill { display: inline-flex; align-items: center; gap: .55rem; padding: .22rem .85rem .22rem .22rem; border-radius: 999px;
+  background: rgba(255, 255, 255, .12); color: #fff !important; text-decoration: none !important; font-weight: 600; font-size: .9rem; }
+.ps-userpill:hover { background: rgba(255, 255, 255, .22); }
+.ps-role-chip { background: #fff; color: var(--ps-orange-dark); font-size: .66rem; font-weight: 700; letter-spacing: .06em;
+  text-transform: uppercase; border-radius: 999px; padding: .12rem .55rem; }
+
+/* ---------- Pita atas halaman ---------- */
+.ps-admin-hero { position: relative; padding: 5.4rem 0 5.2rem; color: #fff;
+  background: radial-gradient(circle at 92% 8%, rgba(242, 140, 40, .30) 0, transparent 42%),
+              linear-gradient(120deg, var(--ps-teal) 0%, var(--ps-teal-deep) 100%); }
+.ps-admin .ps-admin-hero h1 { color: #fff; font-size: clamp(1.5rem, 2.6vw, 2rem); margin: 0; }
+.ps-admin-hero p { color: #CFE3E8; margin: .35rem 0 0; }
+.ps-admin .mt--7, .ps-admin .my--7 { margin-top: -3.6rem !important; }
+.ps-admin .bg-gradient-primary, .ps-admin .bg-gradient-default { background: linear-gradient(120deg, var(--ps-teal), var(--ps-teal-deep)) !important; }
+
+/* ---------- Kartu ---------- */
+.ps-admin .card { border: 1px solid var(--ps-line); border-radius: var(--ps-radius); box-shadow: var(--ps-shadow) !important; background: #fff; }
+.ps-admin .card-header { background: #fff; border-bottom: 1px solid var(--ps-line); border-radius: var(--ps-radius) var(--ps-radius) 0 0; }
+.ps-admin .card-header.border-0 { border-bottom: 0; }
+.ps-admin .card-footer { background: #fff; border-top: 1px solid var(--ps-line); border-radius: 0 0 var(--ps-radius) var(--ps-radius); }
+.ps-admin .card-stats { transition: transform .2s, box-shadow .2s; }
+.ps-admin .card-stats:hover { transform: translateY(-2px); }
+.ps-admin .card-stats .card-title { color: var(--ps-muted) !important; font-size: .72rem; font-weight: 700; letter-spacing: .08em; }
+.ps-admin .icon-shape { width: 52px; height: 52px; border-radius: 14px !important; box-shadow: none !important; }
+
+/* ---------- Tabel ---------- */
+.ps-admin .table thead th, .ps-admin .table .thead-light th { background: var(--ps-cream) !important; color: var(--ps-teal) !important;
+  font-size: .72rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; border-color: var(--ps-line) !important; border-bottom-width: 1px; }
+.ps-admin .table td, .ps-admin .table th { border-top-color: var(--ps-line); vertical-align: middle; }
+.ps-admin .table-flush tbody tr:hover { background: #FFFBF5; }
+
+/* ---------- Tombol ---------- */
+.ps-admin .btn { border-radius: 999px; font-weight: 600; font-size: .875rem; padding: .55rem 1.2rem; text-transform: none; letter-spacing: 0;
+  box-shadow: none !important; transform: none !important; }
+.ps-admin .btn-sm { padding: .35rem .9rem; font-size: .8rem; }
+.ps-admin .btn-lg { padding: .75rem 1.7rem; }
+
+.ps-admin .btn-primary { --b: #C4520A; --bh: #A94508; }
+.ps-admin .btn-success { --b: #2E7D4F; --bh: #256640; }
+.ps-admin .btn-danger  { --b: #C0392B; --bh: #A02F23; }
+.ps-admin .btn-info, .ps-admin .btn-default { --b: #1F4E5F; --bh: #173A47; }
+.ps-admin .btn-primary, .ps-admin .btn-success, .ps-admin .btn-danger, .ps-admin .btn-info, .ps-admin .btn-default {
+  color: #fff !important; background-color: var(--b) !important; border-color: var(--b) !important; }
+.ps-admin .btn-primary:hover, .ps-admin .btn-primary:focus, .ps-admin .btn-primary:active,
+.ps-admin .btn-success:hover, .ps-admin .btn-success:focus, .ps-admin .btn-success:active,
+.ps-admin .btn-danger:hover,  .ps-admin .btn-danger:focus,  .ps-admin .btn-danger:active,
+.ps-admin .btn-info:hover,    .ps-admin .btn-info:focus,    .ps-admin .btn-info:active,
+.ps-admin .btn-default:hover, .ps-admin .btn-default:focus, .ps-admin .btn-default:active {
+  color: #fff !important; background-color: var(--bh) !important; border-color: var(--bh) !important; }
+.ps-admin .btn-warning { color: #2B1B0E !important; background-color: #F28C28 !important; border-color: #F28C28 !important; }
+.ps-admin .btn-warning:hover, .ps-admin .btn-warning:focus, .ps-admin .btn-warning:active { background-color: #DB7B1C !important; border-color: #DB7B1C !important; color: #2B1B0E !important; }
+.ps-admin .btn-secondary { color: var(--ps-teal) !important; background-color: var(--ps-cream-2) !important; border-color: var(--ps-line) !important; }
+.ps-admin .btn-secondary:hover, .ps-admin .btn-secondary:focus, .ps-admin .btn-secondary:active { background-color: #F7D9B5 !important; border-color: #F2CDA0 !important; color: var(--ps-teal) !important; }
+.ps-admin .btn-link { color: var(--ps-orange-strong); }
+.ps-admin .btn-link:hover { color: var(--ps-orange-dark); }
+.ps-admin .btn:focus { box-shadow: 0 0 0 .2rem rgba(242, 140, 40, .35) !important; }
+.ps-admin .btn-primary:disabled, .ps-admin .btn-primary.disabled { opacity: .55; }
+
+.ps-admin .btn-outline-primary   { --b: #C4520A; }
+.ps-admin .btn-outline-success   { --b: #2E7D4F; }
+.ps-admin .btn-outline-danger    { --b: #C0392B; }
+.ps-admin .btn-outline-info      { --b: #1F4E5F; }
+.ps-admin .btn-outline-warning   { --b: #B86A00; }
+.ps-admin .btn-outline-secondary { --b: #5E7580; }
+.ps-admin .btn[class*="btn-outline-"] { color: var(--b) !important; border-color: var(--b) !important; background-color: #fff; }
+.ps-admin .btn[class*="btn-outline-"]:hover, .ps-admin .btn[class*="btn-outline-"]:focus, .ps-admin .btn[class*="btn-outline-"]:active {
+  background-color: var(--b) !important; color: #fff !important; }
+
+/* ---------- Lencana ---------- */
+.ps-admin .badge { font-weight: 700; letter-spacing: 0; text-transform: none; border-radius: 999px; padding: .32em .85em; font-size: .75rem; }
+.ps-admin .badge-primary   { background: #FFE3CC; color: #8A3B05; }
+.ps-admin .badge-secondary { background: #ECEFF1; color: #4A5A63; }
+.ps-admin .badge-success   { background: #DDF1E5; color: #1E6B40; }
+.ps-admin .badge-info      { background: #DCEFF4; color: #14516B; }
+.ps-admin .badge-warning   { background: #FFF0C2; color: #7A5300; }
+.ps-admin .badge-danger    { background: #FBE3E0; color: #9B2A1F; }
+.ps-admin .badge-light     { background: #F3EDE3; color: #4A5A63; }
+.ps-admin .badge-dark      { background: var(--ps-teal); color: #fff; }
+
+/* ---------- Formulir ---------- */
+.ps-admin .form-control { border: 1px solid #E6D8C6; border-radius: 12px; color: var(--ps-ink); background-color: #fff; box-shadow: none; }
+.ps-admin .form-control-sm { border-radius: 10px; }
+.ps-admin .form-control:focus { border-color: var(--ps-orange); box-shadow: 0 0 0 .2rem rgba(242, 140, 40, .22); color: var(--ps-ink); }
+.ps-admin .form-control-alternative { border: 1px solid #E6D8C6 !important; box-shadow: none !important; }
+.ps-admin .form-control-alternative:focus { border-color: var(--ps-orange) !important; box-shadow: 0 0 0 .2rem rgba(242, 140, 40, .22) !important; }
+.ps-admin .form-control-label { color: var(--ps-teal); font-weight: 600; font-size: .85rem; }
+.ps-admin .input-group-text { background: var(--ps-cream); border-color: #E6D8C6; color: var(--ps-teal); }
+.ps-admin .custom-control-input:checked ~ .custom-control-label::before { background-color: var(--ps-orange-strong) !important; border-color: var(--ps-orange-strong) !important; }
+.ps-admin .custom-control-input:focus ~ .custom-control-label::before { box-shadow: 0 0 0 .2rem rgba(242, 140, 40, .25); }
+
+/* ---------- Tab, halaman, menu tarik ---------- */
+.ps-admin .nav-pills .nav-link { border-radius: 999px; color: var(--ps-teal); font-weight: 600; padding: .5rem 1rem; }
+.ps-admin .nav-pills .nav-link:hover { color: var(--ps-orange-dark); background: var(--ps-cream); }
+.ps-admin .nav-pills .nav-link.active, .ps-admin .nav-pills .show > .nav-link {
+  background: var(--ps-orange-strong) !important; color: #fff !important; box-shadow: none !important; }
+.ps-admin .page-link { color: var(--ps-orange-strong); border-color: var(--ps-line); border-radius: 10px; margin: 0 2px; }
+.ps-admin .page-link:hover { background: var(--ps-cream); color: var(--ps-orange-dark); }
+.ps-admin .page-item.active .page-link { background: var(--ps-orange-strong); border-color: var(--ps-orange-strong); color: #fff; }
+.ps-admin .dropdown-menu { border: 1px solid var(--ps-line); border-radius: 14px; box-shadow: var(--ps-shadow); }
+.ps-admin .dropdown-item { font-weight: 600; color: var(--ps-teal); }
+.ps-admin .dropdown-item:hover, .ps-admin .dropdown-item:focus { background: var(--ps-cream); color: var(--ps-orange-dark); }
+.ps-admin .dropdown-item.active, .ps-admin .dropdown-item:active { background: var(--ps-orange-strong); color: #fff; }
+.ps-admin .dropdown-item.ps-unread { background: var(--ps-cream); }
+
+/* ---------- Pesan ---------- */
+.ps-admin .alert { border: 1px solid transparent; border-radius: 12px; box-shadow: none; }
+.ps-admin .alert-success   { background: #E3F4EA !important; border-color: #BFE3CD !important; color: #1E6B40 !important; }
+.ps-admin .alert-danger    { background: #FBE3E0 !important; border-color: #F2BDB6 !important; color: #8B241A !important; }
+.ps-admin .alert-warning   { background: #FFF3CD !important; border-color: #F6DC8B !important; color: #6B4A00 !important; }
+.ps-admin .alert-info      { background: #DCEFF4 !important; border-color: #B4DCE7 !important; color: #14516B !important; }
+.ps-admin .alert-secondary { background: #F3EDE3 !important; border-color: #E6DAC8 !important; color: #4A5A63 !important; }
+.ps-admin .alert .close { color: inherit; opacity: .6; text-shadow: none; }
+
+/* ---------- Warna bantuan Argon dialihkan ke palet toko ---------- */
+.ps-admin .text-primary, .ps-admin .text-orange { color: var(--ps-orange-strong) !important; }
+.ps-admin .text-info, .ps-admin .text-default { color: var(--ps-teal) !important; }
+.ps-admin .text-green, .ps-admin .text-success { color: var(--ps-green) !important; }
+.ps-admin .text-red, .ps-admin .text-danger { color: var(--ps-red) !important; }
+.ps-admin .text-warning { color: #B86A00 !important; }
+.ps-admin .bg-primary { background-color: var(--ps-orange-strong) !important; }
+.ps-admin .bg-info { background-color: var(--ps-teal) !important; }
+.ps-admin .bg-default { background-color: var(--ps-teal-deep) !important; }
+.ps-admin .bg-orange, .ps-admin .bg-warning { background-color: var(--ps-orange) !important; }
+.ps-admin .bg-green, .ps-admin .bg-success { background-color: var(--ps-green) !important; }
+.ps-admin .bg-red, .ps-admin .bg-danger { background-color: var(--ps-red) !important; }
+.ps-admin .bg-secondary { background-color: var(--ps-cream) !important; }
+
+/* ---------- Layar kecil ---------- */
+@media (max-width: 767.98px) {
+  .ps-admin-hero { padding: 2rem 0 4.4rem; }
+  .ps-admin .mt--7, .ps-admin .my--7 { margin-top: -3rem !important; }
+}
+
+/* ---------- Cetak ---------- */
+@media print {
+  html, body.ps-admin, .ps-admin .main-content { background: #fff !important; }
+  .ps-sidebar, #navbar-main, .ps-admin-hero, .navbar, .no-print, footer { display: none !important; }
+  .ps-admin .main-content { margin-left: 0 !important; }
+  .ps-admin .mt--7 { margin-top: 0 !important; }
+  .ps-admin .container-fluid { padding-left: 0 !important; padding-right: 0 !important; }
+  .ps-admin .card { box-shadow: none !important; border: 1px solid #CCC; background: #fff !important; }
+}
