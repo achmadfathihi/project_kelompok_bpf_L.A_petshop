@@ -72,6 +72,8 @@ Route::middleware('auth')->group(function () {
         Route::get('profil', [ProfileController::class, 'edit'])->name('profil.edit');
         Route::put('profil', [ProfileController::class, 'update'])->name('profil.update');
         Route::put('profil/password', [ProfileController::class, 'password'])->name('profil.password');
+        Route::post('profil/foto', [ProfileController::class, 'avatar'])->middleware('throttle:10,1')->name('profil.foto');
+        Route::delete('profil/foto', [ProfileController::class, 'destroyAvatar'])->name('profil.foto.hapus');
     });
 
     // ===== Karyawan (owner juga boleh) =====

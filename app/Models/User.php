@@ -6,6 +6,7 @@ namespace App\Models;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -34,4 +35,15 @@ class User extends Authenticatable
 {
     return in_array($this->role, $roles, true);
 }
+
+    /** URL foto profil, atau null kalau belum ada (tampilan memakai huruf depan nama). */
+    protected function avatarUrl(): Attribute
+    {
+        return Attribute::get(fn () => $this->avatar ? asset('storage/' . $this->avatar) : null);
+    }
+
+    protected function initial(): Attribute
+    {
+        return Attribute::get(fn () => mb_strtoupper(mb_substr((string) $this->name, 0, 1)));
+    }
 }

@@ -51,7 +51,11 @@
 
                         <li class="nav-item dropdown">
                             <a class="ps-account" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Menu akun">
-                                <span class="ps-avatar">{{ mb_strtoupper(mb_substr($user->name, 0, 1)) }}</span>
+                                @if ($user->avatar_url)
+                                    <img class="ps-avatar" src="{{ $user->avatar_url }}" alt="" width="34" height="34">
+                                @else
+                                    <span class="ps-avatar">{{ $user->initial }}</span>
+                                @endif
                                 <span class="d-none d-xl-inline">{{ \Illuminate\Support\Str::limit($user->name, 14) }}</span>
                             </a>
                             <ul class="dropdown-menu dropdown-menu-end">

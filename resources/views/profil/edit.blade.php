@@ -4,9 +4,43 @@
 @section('content')
     <div class="row justify-content-center">
         <div class="col-lg-6">
-            <div class="card shadow-sm">
+            <div class="card shadow-sm mb-4">
                 <div class="card-body">
                     <h4 class="mb-3">Profil Saya</h4>
+                    <h5 class="h6 mb-3">Foto profil</h5>
+                    <div class="d-flex align-items-center gap-3 flex-wrap">
+                        <div class="ps-avatar-lg" id="avatarPreview">
+                            @if ($user->avatar_url)
+                                <img src="{{ $user->avatar_url }}" alt="Foto profil {{ $user->name }}">
+                            @else
+                                <span aria-hidden="true">{{ $user->initial }}</span>
+                            @endif
+                        </div>
+                        <div class="flex-grow-1">
+                            <form method="POST" action="{{ route('profil.foto') }}" enctype="multipart/form-data">
+                                @csrf
+                                <label for="avatar" class="form-label">Pilih foto baru</label>
+                                <input type="file" id="avatar" name="avatar" required
+                                       accept="image/jpeg,image/png,image/webp"
+                                       class="form-control @error('avatar') is-invalid @enderror"
+                                       aria-describedby="avatarHelp">
+                                <div id="avatarHelp" class="form-text">JPG, PNG, atau WebP, maksimal 5 MB. Foto otomatis dipotong persegi.</div>
+                                <button class="btn btn-primary mt-2">Unggah foto</button>
+                            </form>
+                            @if ($user->avatar)
+                                <form method="POST" action="{{ route('profil.foto.hapus') }}" class="mt-2"
+                                      onsubmit="return confirm('Hapus foto profil?')">
+                                    @csrf @method('DELETE')
+                                    <button class="btn btn-link text-danger p-0">Hapus foto</button>
+                                </form>
+                            @endif
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <h5 class="mb-3">Data diri</h5>
                     <form method="POST" action="{{ route('profil.update') }}">
                         @csrf @method('PUT')
 
@@ -55,3 +89,17 @@
         </div>
     </div>
 @endsection
+
+@push('js')
+<script>
+    // pratinjau foto sebelum diunggah (belum tersimpan sampai tombol Unggah ditekan)
+    document.getElementById('avatar').addEventListener('change', function () {
+        const file = this.files[0];
+        if (!file || !file.type.startsWith('image/')) return;
+        const img = document.createElement('img');
+        img.src = URL.createObjectURL(file);
+        img.alt = 'Pratinjau foto profil';
+        document.getElementById('avatarPreview').replaceChildren(img);
+    });
+</script>
+@endpush

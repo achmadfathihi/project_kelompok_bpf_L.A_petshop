@@ -1,0 +1,429 @@
+diff --git a/app/Http/Controllers/ProfileController.php b/app/Http/Controllers/ProfileController.php
+index eed3680..572c00b 100644
+--- a/app/Http/Controllers/ProfileController.php
++++ b/app/Http/Controllers/ProfileController.php
+@@ -2,9 +2,11 @@
+ 
+ namespace App\Http\Controllers;
+ 
++use App\Services\AvatarService;
+ use Illuminate\Http\Request;
+ use Illuminate\Validation\Rule;
+ use Illuminate\Support\Facades\Hash;
++use RuntimeException;
+ 
+ class ProfileController extends Controller
+ {
+@@ -26,6 +28,47 @@ public function update(Request $request)
+         return back()->with('status', 'Profil diperbarui.');
+     }
+ 
++    public function avatar(Request $request, AvatarService $avatars)
++    {
++        $request->validate([
++            'avatar' => [
++                'bail', 'required', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120',
++                // batas atas mencegah gambar raksasa yang menghabiskan memori server saat diproses
++                'dimensions:min_width=100,min_height=100,max_width=6000,max_height=6000',
++            ],
++        ], [
++            'avatar.required'   => 'Pilih foto terlebih dahulu.',
++            'avatar.uploaded'   => 'Foto gagal diunggah. Coba foto yang lebih kecil.',
++            'avatar.image'      => 'File harus berupa gambar.',
++            'avatar.mimes'      => 'Format foto harus JPG, PNG, atau WebP.',
++            'avatar.max'        => 'Ukuran foto maksimal 5 MB.',
++            'avatar.dimensions' => 'Ukuran foto minimal 100 x 100 piksel dan maksimal 6000 x 6000 piksel.',
++        ]);
++
++        $user = $request->user();
++
++        try {
++            $path = $avatars->store($request->file('avatar'));
++        } catch (RuntimeException $e) {
++            return back()->withErrors(['avatar' => $e->getMessage()]);
++        }
++
++        $old = $user->avatar;
++        $user->forceFill(['avatar' => $path])->save();
++        $avatars->delete($old);
++
++        return back()->with('status', 'Foto profil diperbarui.');
++    }
++
++    public function destroyAvatar(Request $request, AvatarService $avatars)
++    {
++        $user = $request->user();
++        $avatars->delete($user->avatar);
++        $user->forceFill(['avatar' => null])->save();
++
++        return back()->with('status', 'Foto profil dihapus.');
++    }
++
+     public function password(Request $request)
+     {
+         $data = $request->validate([
+diff --git a/app/Models/User.php b/app/Models/User.php
+index 3b6bd89..32a3cf4 100644
+--- a/app/Models/User.php
++++ b/app/Models/User.php
+@@ -6,6 +6,7 @@
+ use Database\Factories\UserFactory;
+ use Illuminate\Database\Eloquent\Attributes\Fillable;
+ use Illuminate\Database\Eloquent\Attributes\Hidden;
++use Illuminate\Database\Eloquent\Casts\Attribute;
+ use Illuminate\Database\Eloquent\Factories\HasFactory;
+ use Illuminate\Foundation\Auth\User as Authenticatable;
+ use Illuminate\Notifications\Notifiable;
+@@ -34,4 +35,15 @@ public function isRole(string ...$roles): bool
+ {
+     return in_array($this->role, $roles, true);
+ }
++
++    /** URL foto profil, atau null kalau belum ada (tampilan memakai huruf depan nama). */
++    protected function avatarUrl(): Attribute
++    {
++        return Attribute::get(fn () => $this->avatar ? asset('storage/' . $this->avatar) : null);
++    }
++
++    protected function initial(): Attribute
++    {
++        return Attribute::get(fn () => mb_strtoupper(mb_substr((string) $this->name, 0, 1)));
++    }
+ }
+diff --git a/app/Services/AvatarService.php b/app/Services/AvatarService.php
+new file mode 100644
+index 0000000..0d734ab
+--- /dev/null
++++ b/app/Services/AvatarService.php
+@@ -0,0 +1,74 @@
++<?php
++
++namespace App\Services;
++
++use GdImage;
++use Illuminate\Http\UploadedFile;
++use Illuminate\Support\Facades\Storage;
++use Illuminate\Support\Str;
++use RuntimeException;
++
++/**
++ * Menyimpan foto profil pelanggan.
++ *
++ * Foto tidak disimpan apa adanya, tetapi digambar ulang menjadi JPEG persegi 320 x 320:
++ * - ukuran file kecil (sekitar 20-40 KB) walaupun yang diunggah foto HP 5 MB,
++ * - metadata EXIF ikut terbuang, termasuk lokasi GPS tempat foto diambil,
++ * - isi file pasti gambar murni, bukan file lain yang menyamar jadi .jpg.
++ */
++class AvatarService
++{
++    public const SIZE = 320;
++    public const DIR = 'avatar';
++
++    public function store(UploadedFile $file): string
++    {
++        $src = @imagecreatefromstring((string) file_get_contents($file->getRealPath()));
++        if (! $src instanceof GdImage) {
++            throw new RuntimeException('File tidak bisa dibaca sebagai gambar.');
++        }
++        $src = $this->fixOrientation($src, $file->getRealPath());
++
++        // potong bagian tengah jadi persegi, lalu kecilkan
++        $w = imagesx($src);
++        $h = imagesy($src);
++        $side = min($w, $h);
++        $dst = imagecreatetruecolor(self::SIZE, self::SIZE);
++        imagefill($dst, 0, 0, imagecolorallocate($dst, 255, 255, 255)); // latar putih untuk PNG/WebP transparan
++        imagecopyresampled($dst, $src, 0, 0, intdiv($w - $side, 2), intdiv($h - $side, 2), self::SIZE, self::SIZE, $side, $side);
++
++        ob_start();
++        imagejpeg($dst, null, 85);
++        $jpeg = (string) ob_get_clean();
++
++        $path = self::DIR . '/' . Str::uuid() . '.jpg';
++        Storage::disk('public')->put($path, $jpeg);
++
++        return $path;
++    }
++
++    public function delete(?string $path): void
++    {
++        // hanya hapus file di folder avatar, jangan sampai menghapus file lain
++        if ($path && str_starts_with($path, self::DIR . '/')) {
++            Storage::disk('public')->delete($path);
++        }
++    }
++
++    /** Foto dari HP sering tersimpan miring dan hanya "diputar" lewat EXIF. */
++    private function fixOrientation(GdImage $img, string $path): GdImage
++    {
++        if (! function_exists('exif_read_data')) {
++            return $img;
++        }
++        $exif = @exif_read_data($path);
++        $rotated = match ((int) ($exif['Orientation'] ?? 1)) {
++            3 => imagerotate($img, 180, 0),
++            6 => imagerotate($img, -90, 0),
++            8 => imagerotate($img, 90, 0),
++            default => $img,
++        };
++
++        return $rotated instanceof GdImage ? $rotated : $img;
++    }
++}
+diff --git a/database/migrations/2026_12_07_000000_add_avatar_to_users_table.php b/database/migrations/2026_12_07_000000_add_avatar_to_users_table.php
+new file mode 100644
+index 0000000..03f528e
+--- /dev/null
++++ b/database/migrations/2026_12_07_000000_add_avatar_to_users_table.php
+@@ -0,0 +1,23 @@
++<?php
++
++use Illuminate\Database\Migrations\Migration;
++use Illuminate\Database\Schema\Blueprint;
++use Illuminate\Support\Facades\Schema;
++
++return new class extends Migration
++{
++    public function up(): void
++    {
++        Schema::table('users', function (Blueprint $table) {
++            // path relatif di disk "public", contoh: avatar/9b1c....jpg
++            $table->string('avatar')->nullable()->after('address');
++        });
++    }
++
++    public function down(): void
++    {
++        Schema::table('users', function (Blueprint $table) {
++            $table->dropColumn('avatar');
++        });
++    }
++};
+diff --git a/public/css/petshop.css b/public/css/petshop.css
+index 0bcaf8a..41a56f9 100644
+--- a/public/css/petshop.css
++++ b/public/css/petshop.css
+@@ -94,6 +94,9 @@ .ps-actions .nav-link:hover, .ps-iconbtn:hover { background: var(--ps-cream-2);
+   background: var(--ps-cream); color: var(--ps-teal); text-decoration: none; font-weight: 600; }
+ .ps-account:hover { background: var(--ps-cream-2); color: var(--ps-teal); }
+ .ps-avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--ps-teal); color: #fff; display: grid; place-items: center; font-weight: 700; }
++img.ps-avatar { object-fit: cover; }
++.ps-avatar-lg { width: 96px; height: 96px; border-radius: 50%; overflow: hidden; flex: none; background: var(--ps-teal); color: #fff; display: grid; place-items: center; font: 700 2.25rem/1 var(--ps-font-head); border: 3px solid var(--ps-cream-2); }
++.ps-avatar-lg img { width: 100%; height: 100%; object-fit: cover; }
+ .dropdown-menu { border-radius: 14px; border-color: var(--ps-line); box-shadow: var(--ps-shadow); }
+ .dropdown-item:active { background: var(--ps-orange-strong); }
+ 
+diff --git a/resources/views/layouts/partials/header.blade.php b/resources/views/layouts/partials/header.blade.php
+index 5aba87c..846ba71 100644
+--- a/resources/views/layouts/partials/header.blade.php
++++ b/resources/views/layouts/partials/header.blade.php
+@@ -51,7 +51,11 @@
+ 
+                         <li class="nav-item dropdown">
+                             <a class="ps-account" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Menu akun">
+-                                <span class="ps-avatar">{{ mb_strtoupper(mb_substr($user->name, 0, 1)) }}</span>
++                                @if ($user->avatar_url)
++                                    <img class="ps-avatar" src="{{ $user->avatar_url }}" alt="" width="34" height="34">
++                                @else
++                                    <span class="ps-avatar">{{ $user->initial }}</span>
++                                @endif
+                                 <span class="d-none d-xl-inline">{{ \Illuminate\Support\Str::limit($user->name, 14) }}</span>
+                             </a>
+                             <ul class="dropdown-menu dropdown-menu-end">
+diff --git a/resources/views/profil/edit.blade.php b/resources/views/profil/edit.blade.php
+index 17ca850..fd14a79 100644
+--- a/resources/views/profil/edit.blade.php
++++ b/resources/views/profil/edit.blade.php
+@@ -4,9 +4,43 @@
+ @section('content')
+     <div class="row justify-content-center">
+         <div class="col-lg-6">
+-            <div class="card shadow-sm">
++            <div class="card shadow-sm mb-4">
+                 <div class="card-body">
+                     <h4 class="mb-3">Profil Saya</h4>
++                    <h5 class="h6 mb-3">Foto profil</h5>
++                    <div class="d-flex align-items-center gap-3 flex-wrap">
++                        <div class="ps-avatar-lg" id="avatarPreview">
++                            @if ($user->avatar_url)
++                                <img src="{{ $user->avatar_url }}" alt="Foto profil {{ $user->name }}">
++                            @else
++                                <span aria-hidden="true">{{ $user->initial }}</span>
++                            @endif
++                        </div>
++                        <div class="flex-grow-1">
++                            <form method="POST" action="{{ route('profil.foto') }}" enctype="multipart/form-data">
++                                @csrf
++                                <label for="avatar" class="form-label">Pilih foto baru</label>
++                                <input type="file" id="avatar" name="avatar" required
++                                       accept="image/jpeg,image/png,image/webp"
++                                       class="form-control @error('avatar') is-invalid @enderror"
++                                       aria-describedby="avatarHelp">
++                                <div id="avatarHelp" class="form-text">JPG, PNG, atau WebP, maksimal 5 MB. Foto otomatis dipotong persegi.</div>
++                                <button class="btn btn-primary mt-2">Unggah foto</button>
++                            </form>
++                            @if ($user->avatar)
++                                <form method="POST" action="{{ route('profil.foto.hapus') }}" class="mt-2"
++                                      onsubmit="return confirm('Hapus foto profil?')">
++                                    @csrf @method('DELETE')
++                                    <button class="btn btn-link text-danger p-0">Hapus foto</button>
++                                </form>
++                            @endif
++                        </div>
++                    </div>
++                </div>
++            </div>
++            <div class="card shadow-sm">
++                <div class="card-body">
++                    <h5 class="mb-3">Data diri</h5>
+                     <form method="POST" action="{{ route('profil.update') }}">
+                         @csrf @method('PUT')
+ 
+@@ -54,4 +88,18 @@
+             </div>
+         </div>
+     </div>
+-@endsection
+\ No newline at end of file
++@endsection
++
++@push('js')
++<script>
++    // pratinjau foto sebelum diunggah (belum tersimpan sampai tombol Unggah ditekan)
++    document.getElementById('avatar').addEventListener('change', function () {
++        const file = this.files[0];
++        if (!file || !file.type.startsWith('image/')) return;
++        const img = document.createElement('img');
++        img.src = URL.createObjectURL(file);
++        img.alt = 'Pratinjau foto profil';
++        document.getElementById('avatarPreview').replaceChildren(img);
++    });
++</script>
++@endpush
+\ No newline at end of file
+diff --git a/routes/web.php b/routes/web.php
+index 5441fdf..8e3b3d1 100644
+--- a/routes/web.php
++++ b/routes/web.php
+@@ -72,6 +72,8 @@
+         Route::get('profil', [ProfileController::class, 'edit'])->name('profil.edit');
+         Route::put('profil', [ProfileController::class, 'update'])->name('profil.update');
+         Route::put('profil/password', [ProfileController::class, 'password'])->name('profil.password');
++        Route::post('profil/foto', [ProfileController::class, 'avatar'])->middleware('throttle:10,1')->name('profil.foto');
++        Route::delete('profil/foto', [ProfileController::class, 'destroyAvatar'])->name('profil.foto.hapus');
+     });
+ 
+     // ===== Karyawan (owner juga boleh) =====
+diff --git a/tests/Feature/AvatarTest.php b/tests/Feature/AvatarTest.php
+new file mode 100644
+index 0000000..364b05f
+--- /dev/null
++++ b/tests/Feature/AvatarTest.php
+@@ -0,0 +1,107 @@
++<?php
++
++namespace Tests\Feature;
++
++use App\Models\User;
++use Illuminate\Foundation\Testing\RefreshDatabase;
++use Illuminate\Http\UploadedFile;
++use Illuminate\Support\Facades\Storage;
++use Tests\TestCase;
++
++class AvatarTest extends TestCase
++{
++    use RefreshDatabase;
++
++    private function pelanggan(): User
++    {
++        return User::factory()->create(['phone' => '08123456' . random_int(1000, 9999)])->refresh();
++    }
++
++    public function test_pelanggan_bisa_mengunggah_foto_profil(): void
++    {
++        Storage::fake('public');
++        $user = $this->pelanggan();
++
++        $this->actingAs($user)->from(route('profil.edit'))
++            ->post(route('profil.foto'), ['avatar' => UploadedFile::fake()->image('foto.png', 1200, 800)])
++            ->assertRedirect(route('profil.edit'))
++            ->assertSessionHas('status', 'Foto profil diperbarui.');
++
++        $path = $user->fresh()->avatar;
++        $this->assertStringStartsWith('avatar/', $path);
++        Storage::disk('public')->assertExists($path);
++        [$w, $h, $type] = getimagesizefromstring(Storage::disk('public')->get($path));
++        $this->assertSame([320, 320, IMAGETYPE_JPEG], [$w, $h, $type]);
++    }
++
++    public function test_foto_lama_dihapus_saat_diganti(): void
++    {
++        Storage::fake('public');
++        $user = $this->pelanggan();
++        $this->actingAs($user)->post(route('profil.foto'), ['avatar' => UploadedFile::fake()->image('a.jpg', 400, 400)]);
++        $old = $user->fresh()->avatar;
++
++        $this->actingAs($user)->post(route('profil.foto'), ['avatar' => UploadedFile::fake()->image('b.jpg', 400, 400)]);
++
++        Storage::disk('public')->assertMissing($old);
++        Storage::disk('public')->assertExists($user->fresh()->avatar);
++    }
++
++    public function test_file_bukan_gambar_ditolak(): void
++    {
++        Storage::fake('public');
++        $user = $this->pelanggan();
++
++        $this->actingAs($user)
++            ->post(route('profil.foto'), ['avatar' => UploadedFile::fake()->create('virus.php.jpg', 10, 'application/x-php')])
++            ->assertSessionHasErrors('avatar');
++        $this->assertNull($user->fresh()->avatar);
++    }
++
++    public function test_gambar_terlalu_kecil_atau_terlalu_besar_ditolak(): void
++    {
++        Storage::fake('public');
++        $user = $this->pelanggan();
++
++        $this->actingAs($user)->post(route('profil.foto'), ['avatar' => UploadedFile::fake()->image('kecil.jpg', 50, 50)])
++            ->assertSessionHasErrors('avatar');
++        $this->actingAs($user)->post(route('profil.foto'), ['avatar' => UploadedFile::fake()->image('besar.jpg', 400, 400)->size(6000)])
++            ->assertSessionHasErrors('avatar');
++    }
++
++    public function test_pelanggan_bisa_menghapus_foto(): void
++    {
++        Storage::fake('public');
++        $user = $this->pelanggan();
++        $this->actingAs($user)->post(route('profil.foto'), ['avatar' => UploadedFile::fake()->image('a.jpg', 400, 400)]);
++        $path = $user->fresh()->avatar;
++
++        $this->actingAs($user)->delete(route('profil.foto.hapus'))->assertSessionHas('status', 'Foto profil dihapus.');
++
++        Storage::disk('public')->assertMissing($path);
++        $this->assertNull($user->fresh()->avatar);
++    }
++
++    public function test_tamu_dan_staf_tidak_bisa_mengunggah(): void
++    {
++        Storage::fake('public');
++        $this->post(route('profil.foto'), ['avatar' => UploadedFile::fake()->image('a.jpg', 400, 400)])->assertRedirect();
++
++        $kasir = User::factory()->create();
++        $kasir->forceFill(['role' => 'kasir', 'is_active' => true])->save();
++        $this->actingAs($kasir)->post(route('profil.foto'), ['avatar' => UploadedFile::fake()->image('a.jpg', 400, 400)])->assertForbidden();
++        $this->assertSame([], Storage::disk('public')->allFiles());
++    }
++
++    public function test_halaman_profil_dan_header_menampilkan_foto(): void
++    {
++        Storage::fake('public');
++        $user = $this->pelanggan();
++        $this->actingAs($user)->get(route('profil.edit'))->assertOk()->assertSee('Unggah foto')->assertDontSee('Hapus foto');
++
++        $this->actingAs($user)->post(route('profil.foto'), ['avatar' => UploadedFile::fake()->image('a.jpg', 400, 400)]);
++        $url = $user->fresh()->avatar_url;
++        $this->actingAs($user->fresh())->get(route('profil.edit'))->assertOk()
++            ->assertSee($url, false)->assertSee('class="ps-avatar" src="' . $url, false)->assertSee('Hapus foto');
++    }
++}
